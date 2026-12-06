@@ -320,6 +320,92 @@ Additional finding:
 ---
 
 **Original dataset:** `data/online_retail_messy.csv`  
-**Profiling report:** `report/profiling_report.md`  
+**Profiling report:** `reports/profiling_report.md`  
 **Profiling module:** `src/profiling.py`  
 **Ingestion module:** `src/ingestion.py`
+
+
+## 14. Business Validation Issues and Decisions
+
+This section documents the business inconsistencies identified during the validation stage performed by Member 3.
+
+The objective is to identify suspicious or invalid business values without automatically deleting potentially useful records.
+
+## 1. Validation Summary
+
+A total of 548,945 cleaned records were examined.
+
+| Decision | Number of records |
+|---|---:|
+| KEEP | 519,373 |
+| FLAG | 29,572 |
+| Total | 548,945 |
+
+Flagged records were retained in the database for further review.
+
+## 2. Identified Business Issues
+
+| Business issue | Number of records | Decision |
+|---|---:|---|
+| Missing quantity | 2,759 | FLAG |
+| Zero unit price | 2,541 | FLAG |
+| Negative unit price | 2 | FLAG |
+| Missing unit price | 284 | FLAG |
+| Missing or invalid invoice date | 280 | FLAG |
+| Missing invoice number | 8 | FLAG |
+| Missing stock code | 8 | FLAG |
+| Negative quantity | 10,738 | Informational |
+| Missing customer ID | 123,148 | Allowed / Informational |
+| Exact duplicate rows | 23,890 | FLAG |
+
+Note: Issue counts can overlap because one record may contain multiple issues. They should not be added together to calculate the total number of flagged records.
+
+## 3. Business Decisions and Justifications
+
+### Negative quantities
+
+Negative quantities were not automatically considered invalid because they may represent product returns.
+
+Decision: Preserve and identify these records as informational.
+
+### Missing customer identifiers
+
+The validation stage groups genuinely missing customer IDs and the unknown placeholder into one category of unavailable customer identifiers.
+
+Missing or unknown customer IDs were allowed because transactions can exist without an identified customer.
+
+Decision: Preserve these records without treating the missing customer ID alone as a blocking error.
+
+### Zero and negative unit prices
+
+Zero and negative prices were flagged because they require business review and may represent exceptional or incorrect transaction values.
+
+Decision: FLAG, without automatically modifying or deleting the records.
+
+### Missing quantities and dates
+
+Missing quantities and missing or invalid invoice dates can affect transaction analysis and therefore require attention.
+
+Decision: FLAG the affected records.
+
+### Duplicate transactions
+
+Exact duplicate rows were identified but retained to avoid deleting potentially meaningful transactions without further investigation.
+
+The duplicate count differs from the initial profiling result because duplicate detection was performed at different processing stages. The cleaning stage identified 12,203 extra duplicate occurrences, while business validation flagged 23,890 rows belonging to duplicate groups. These figures use different counting methods and should not be directly compared.
+
+Decision: FLAG and preserve duplicates for review.
+
+## 4. Database Preservation Strategy
+
+All 548,945 validated records were loaded into DuckDB.
+
+The `business_decision` column identifies records as either KEEP or FLAG.
+
+This approach preserves the original transaction information while making business inconsistencies traceable and available for subsequent analysis.
+
+## 5. Conclusion
+
+Business validation identified several types of inconsistencies involving quantities, prices, transaction identifiers, dates, customer identifiers, and duplicate records.
+
+Instead of applying automatic deletion, the validation stage used explicit business decisions to preserve information and identify records requiring further investigation.
