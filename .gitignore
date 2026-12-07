@@ -11,3 +11,7 @@ venv/
 
 # Generated databases
 *.duckdb
+
+# Logs and test cache
+logs/
+.pytest_cache/
