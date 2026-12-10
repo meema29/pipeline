@@ -18,7 +18,10 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from cleaning import clean_data
+try:
+    from .cleaning import clean_data
+except ImportError:
+    from cleaning import clean_data
 
 
 # ---------------------------------------------------------
